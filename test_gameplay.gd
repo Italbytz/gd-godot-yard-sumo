@@ -235,6 +235,7 @@ func _test_main_scene() -> bool:
 	var main_game = MainRollGame.new()
 	root.add_child(main_game)
 	main_game._ready()
+	main_game.rankings = load("res://addons/arcade_ui/arcade_rankings.gd").new("test_roll_%d" % Time.get_ticks_usec())
 	
 	assert(main_game.player1 != null, "Player 1 should be instantiated")
 	assert(main_game.player2 != null, "Player 2 should be instantiated")
@@ -295,7 +296,14 @@ func _test_main_scene() -> bool:
 	assert(main_game.state_manager.current_state == RollStateManager.MatchState.WARMUP, "State should be WARMUP after start")
 	
 	# 3D Pokal-Zeremonie im Match-Ende testen
+	main_game._on_rankings_knockout(3, 1)
 	main_game._on_tournament_finished(1)
+	var ranking_entries: Array = main_game.rankings.get_entries("wins", false)
+	if ranking_entries.size() != 2 or ranking_entries[0]["stats"]["wins"] != 1 or ranking_entries[0]["stats"]["knockouts"] != 1 or ranking_entries[1]["stats"]["falls"] != 1:
+		main_game.rankings.reset_all()
+		push_error("Ranking must attribute wins, KOs and falls to the correct players.")
+		return false
+	main_game.rankings.reset_all()
 	assert(main_game.active_trophy != null, "Trophy3D should be spawned during tournament victory")
 	assert(is_instance_valid(main_game.active_trophy), "Active trophy instance must be valid")
 	

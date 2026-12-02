@@ -29,6 +29,7 @@ const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
 const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
 const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
+const ArcadeRankings = preload("res://addons/arcade_ui/arcade_rankings.gd")
 const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
 
 var state_manager: RollStateManager
@@ -57,6 +58,10 @@ var ui_slot_btns: Array[Button] = []
 var ui_slot_cards: Array[ArcadePlayerCard] = []
 var player_names: Array[String] = ["P1", "P2", "P3", "P4"]
 var couch_lb: ArcadeLeaderboard
+var rankings: ArcadeRankings
+var rankings_eternal := false
+var match_knockouts := {}
+var match_falls := {}
 var ui_name_modal: ArcadeNameModal
 var ui_lb_table_lbl: Label
 var ui_arena_picker: ArcadeArenaPicker
@@ -103,6 +108,7 @@ func _ready() -> void:
 	state_manager.score_updated.connect(_on_score_updated)
 	state_manager.timer_updated.connect(_on_timer_updated)
 	state_manager.series_score_updated.connect(_on_series_score_updated)
+	state_manager.player_knocked_out.connect(_on_rankings_knockout)
 	state_manager.round_finished.connect(_on_round_finished)
 	state_manager.tournament_finished.connect(_on_tournament_finished)
 	state_manager.match_finished.connect(_on_match_finished)
@@ -295,6 +301,7 @@ func _build_ui() -> void:
 
 	# Subpage: PLAYERS
 	couch_lb = ArcadeLeaderboard.new("roll_and_rumble")
+	rankings = ArcadeRankings.new("roll_and_rumble")
 	ui_slot_labels.clear()
 	ui_slot_btns.clear()
 	ui_slot_cards.clear()
@@ -384,7 +391,7 @@ func _build_ui() -> void:
 	lb_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lb_box.add_theme_constant_override("separation", 6)
 	lb_scroll.add_child(lb_box)
-	couch_lb.populate_view(lb_box, "KOs")
+	_populate_rankings(lb_box)
 
 	var lb_row := HBoxContainer.new()
 	lb_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -397,15 +404,25 @@ func _build_ui() -> void:
 	ui_leaderboard_btn.pressed.connect(func() -> void: toggle_leaderboard(true))
 	lb_row.add_child(ui_leaderboard_btn)
 
+	var lb_toggle := Button.new()
+	lb_toggle.text = "ANSICHT: HIGHSCORES"
+	lb_toggle.custom_minimum_size = Vector2(220, 42)
+	lb_toggle.pressed.connect(func() -> void:
+		rankings_eternal = not rankings_eternal
+		lb_toggle.text = "ANSICHT: EWIG" if rankings_eternal else "ANSICHT: HIGHSCORES"
+		_populate_rankings(lb_box)
+	)
+	lb_row.add_child(lb_toggle)
+
 	var lb_reset_btn := Button.new()
 	lb_reset_btn.text = "ZURÜCKSETZEN"
 	lb_reset_btn.custom_minimum_size = Vector2(220, 42)
 	lb_reset_btn.pressed.connect(func() -> void:
-		couch_lb.reset_all()
-		couch_lb.populate_view(lb_box, "KOs")
+		rankings.reset_all()
+		_populate_rankings(lb_box)
 	)
 	lb_row.add_child(lb_reset_btn)
-	ArcadeNav.wire_row_focus([ui_leaderboard_btn, lb_reset_btn], true)
+	ArcadeNav.wire_row_focus([ui_leaderboard_btn, lb_toggle, lb_reset_btn], true)
 	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [ui_leaderboard_btn])
 
 	canvas.add_child(ui_lobby_panel)
@@ -435,6 +452,8 @@ func _build_ui() -> void:
 	ui_match_over_overlay.rematch_pressed.connect(func() -> void:
 		_clear_trophy()
 		if state_manager:
+			match_knockouts.clear()
+			match_falls.clear()
 			state_manager.start_series(_get_active_player_ids())
 	)
 	ui_match_over_overlay.lobby_pressed.connect(return_to_lobby)
@@ -781,6 +800,8 @@ func start_match_from_lobby() -> void:
 	ui_lobby_panel.visible = false
 	ui_hud_container.visible = true
 	
+	match_knockouts.clear()
+	match_falls.clear()
 	state_manager.start_series(active_ids)
 
 func return_to_lobby() -> void:
@@ -803,6 +824,8 @@ func return_to_lobby() -> void:
 
 func restart_game() -> void:
 	_clear_trophy()
+	match_knockouts.clear()
+	match_falls.clear()
 	if camera:
 		camera.target_nodes = players
 	state_manager.reset_match()
@@ -850,6 +873,14 @@ func _on_player_fell_off(victim_id: int, kicker_id: int) -> void:
 	if sound_manager:
 		sound_manager.play_fall()
 	state_manager.record_player_fall(victim_id, kicker_id)
+
+func _on_rankings_knockout(victim_id: int, kicker_id: int) -> void:
+	match_falls[victim_id] = match_falls.get(victim_id, 0) + 1
+	if kicker_id > 0 and kicker_id != victim_id:
+		match_knockouts[kicker_id] = match_knockouts.get(kicker_id, 0) + 1
+
+func _populate_rankings(box: VBoxContainer) -> void:
+	rankings.populate_view(box, "wins", {"wins": "SIEGE", "knockouts": "KOS", "falls": "STÜRZE", "rounds": "RUNDENSIEGE"}, rankings_eternal, -1, "knockouts")
 
 func _on_state_changed(new_state: RollStateManager.MatchState) -> void:
 	if not ui_status_label:
@@ -962,19 +993,14 @@ func _on_tournament_finished(champion_id: int) -> void:
 		impact_particles.spawn_sparks(spawn_pos, 12.0)
 	
 	var winner_name := player_names[champion_id - 1] if (champion_id > 0 and champion_id <= player_names.size()) else ""
-	if couch_lb:
-		var active_h: Array[String] = []
+	if rankings:
 		for i in range(players.size()):
 			if players[i].control_type != PlayerBall.ControlType.OFF and players[i].control_type != PlayerBall.ControlType.AI_BOT:
-				active_h.append(player_names[i])
-		var winners_h: Array[String] = []
-		if winner_name != "" and players[champion_id - 1].control_type != PlayerBall.ControlType.AI_BOT:
-			winners_h.append(winner_name)
-		var is_cup := state_manager != null and state_manager.current_match_mode != RollStateManager.MatchMode.SINGLE_MATCH
-		couch_lb.record_match(active_h, winners_h, is_cup)
+				var id := i + 1
+				rankings.record_result(player_names[i], {"wins": int(champion_id == id), "knockouts": int(match_knockouts.get(id, 0)), "falls": int(match_falls.get(id, 0)), "rounds": int(state_manager.series_scores.get(id, 0))})
 		var lb_box_node := ui_lobby_panel.find_child("LbBox", true, false) as VBoxContainer if ui_lobby_panel else null
 		if lb_box_node:
-			couch_lb.populate_view(lb_box_node, "KOs")
+			_populate_rankings(lb_box_node)
 	var winner_txt := "👑 CHAMPION: %s! 👑" % winner_name if winner_name != "" else "🤝 UNENTSCHIEDEN! 🤝"
 	ui_status_label.text = winner_txt
 	ui_status_label.visible = false

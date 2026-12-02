@@ -1,5 +1,7 @@
 # Roll & Rumble 3D (Godot 4)
 
+Die Arcade-Ansichten zeigen einzelne Matchergebnisse und eine ewige Rangliste nach Siegen mit KOs, Stürzen und Rundensiegen. Erfasst werden menschliche Spieler; beide Listen beginnen neu und alte Daten bleiben erhalten.
+
 > **Genre:** 3D Physics Bumper Sumo Party Game  
 > **Target Engine:** Godot Engine 4.x (Forward+ / Mobile Renderer, 3D Physics)  
 > **Inspired by:** *Hamsterball* (Raptisoft, 2004 – Rodent Rumble Arena Mode) & *Super Monkey Ball*  
