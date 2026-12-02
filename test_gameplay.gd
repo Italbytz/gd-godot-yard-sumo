@@ -257,6 +257,14 @@ func _test_main_scene() -> bool:
 	assert(main_game.current_arena is IceSlickArena, "Arena should cycle to IceSlickArena")
 	main_game.cycle_arena()
 	assert(main_game.current_arena is PureRingArena, "Arena should cycle back to PureRingArena")
+
+	# Reihenfolge-Toggle in ArcadeArenaPicker testen
+	assert(main_game.random_arena_order == true, "Random arena order should default to true")
+	main_game.ui_arena_picker.action_pressed.emit("order")
+	assert(main_game.random_arena_order == false, "Order action should toggle random_arena_order to false")
+	assert(main_game._next_arena_from_pool() == BaseArena.ArenaType.CLASSIC_RING, "Sequential order should pick next arena in pool")
+	main_game.ui_arena_picker.action_pressed.emit("order")
+	assert(main_game.random_arena_order == true, "Second order action should toggle random_arena_order back to true")
 	
 	# Bot Toggle testen
 	main_game.toggle_p2_bot()

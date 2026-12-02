@@ -37,6 +37,8 @@ var leaderboard: LeaderboardManager
 var current_arena: BaseArena
 var selected_arena_type: BaseArena.ArenaType = BaseArena.ArenaType.PURE_RING
 var arena_pool: Array[int] = [0, 1, 2, 3, 4, 5]
+var random_arena_order: bool = true
+var _arena_rng := RandomNumberGenerator.new()
 var sound_manager: RollSoundManager
 var impact_particles: RollImpactParticles
 var powerup_spawner: PowerUpSpawner
@@ -212,6 +214,7 @@ func _build_scene() -> void:
 	add_child(camera)
 	
 	# 6. Aktive Arena laden
+	_arena_rng.randomize()
 	_load_arena(selected_arena_type)
 
 func _build_ui() -> void:
@@ -335,6 +338,15 @@ func _build_ui() -> void:
 		{"id": str(BaseArena.ArenaType.ICE_SLICK), "title": "ICE SLICK", "subtitle": "Rutschige Eisfläche mit wenig Grip", "tags": ["Eis"], "enabled": true},
 	]
 	ui_arena_picker.set_arenas(rr_items)
+	ui_arena_picker.set_extra_actions([
+		{"id": "order", "label": "REIHENFOLGE: ZUFÄLLIG" if random_arena_order else "REIHENFOLGE: DER REIHE NACH"},
+	])
+	ui_arena_picker.action_pressed.connect(func(action_id: String) -> void:
+		if action_id == "order":
+			random_arena_order = not random_arena_order
+			ui_arena_picker.update_extra_action_label("order", "REIHENFOLGE: ZUFÄLLIG" if random_arena_order else "REIHENFOLGE: DER REIHE NACH")
+			_update_menu_summary()
+	)
 	ui_arena_picker.arena_focused.connect(func(aid: String) -> void:
 		selected_arena_type = int(aid) as BaseArena.ArenaType
 		_load_arena(selected_arena_type)
@@ -696,6 +708,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.keycode == KEY_B:
 				toggle_p2_bot()
 
+func _next_arena_from_pool() -> BaseArena.ArenaType:
+	if arena_pool.is_empty():
+		var total_types = BaseArena.ArenaType.values().size()
+		return ((int(selected_arena_type) + 1) % total_types) as BaseArena.ArenaType
+	if arena_pool.size() == 1:
+		return arena_pool[0] as BaseArena.ArenaType
+	if random_arena_order:
+		var candidates := arena_pool.filter(func(a: int) -> bool: return a != int(selected_arena_type))
+		if candidates.is_empty():
+			candidates = arena_pool
+		return candidates[_arena_rng.randi_range(0, candidates.size() - 1)] as BaseArena.ArenaType
+	var pos := arena_pool.find(int(selected_arena_type))
+	return arena_pool[(pos + 1) % arena_pool.size()] as BaseArena.ArenaType
+
+
 func cycle_arena() -> void:
 	if arena_pool.is_empty():
 		var total_types = BaseArena.ArenaType.values().size()
@@ -915,8 +942,12 @@ func _on_state_changed(new_state: RollStateManager.MatchState) -> void:
 				powerup_spawner.clear_tokens()
 				powerup_spawner.enabled = false
 			
-			# Arena zurücksetzen & Spieler an Spawn-Positionen aufstellen
-			if current_arena:
+			# Arena wechseln (bei Turnier-Folgerunden) bzw. zurücksetzen & Spieler aufstellen
+			if state_manager.current_round_number > 1 and arena_pool.size() > 1:
+				selected_arena_type = _next_arena_from_pool()
+				_load_arena(selected_arena_type)
+				_update_arena_ui()
+			elif current_arena:
 				current_arena.reset_arena()
 			var spawn_spots = current_arena.get_spawn_positions(players.size()) if current_arena else []
 			for i in range(players.size()):
