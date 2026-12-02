@@ -80,7 +80,7 @@ func get_mode_name(mode: MatchMode = current_match_mode) -> String:
 		MatchMode.FIRST_TO_5: return "FIRST TO 5 (Ziel: 5 Siege)"
 	return "UNKNOWN"
 
-func start_match(players: Array = active_players, duration: float = RollConfig.MATCH_DURATION_SECONDS) -> void:
+func start_match(players: Array = active_players, duration: float = -1.0) -> void:
 	active_players = players.duplicate()
 	scores.clear()
 	for pid in active_players:
@@ -88,25 +88,25 @@ func start_match(players: Array = active_players, duration: float = RollConfig.M
 		if not series_scores.has(pid):
 			series_scores[pid] = 0
 		score_updated.emit(pid, 0)
-	time_remaining = duration
+	time_remaining = RollConfig.match_duration_seconds if duration < 0.0 else duration
 	warmup_timer = RollConfig.WARMUP_DURATION_SECONDS
 	current_state = MatchState.WARMUP
 	state_changed.emit(current_state)
 	timer_updated.emit(time_remaining)
 	series_score_updated.emit(series_scores)
 
-func start_series(players: Array = active_players, duration: float = RollConfig.MATCH_DURATION_SECONDS) -> void:
+func start_series(players: Array = active_players, duration: float = -1.0) -> void:
 	series_scores.clear()
 	for pid in players:
 		series_scores[pid] = 0
 	current_round_number = 1
 	start_match(players, duration)
 
-func start_next_round(duration: float = RollConfig.MATCH_DURATION_SECONDS) -> void:
+func start_next_round(duration: float = -1.0) -> void:
 	current_round_number += 1
 	start_match(active_players, duration)
 
-func reset_match(duration: float = RollConfig.MATCH_DURATION_SECONDS) -> void:
+func reset_match(duration: float = -1.0) -> void:
 	start_series(active_players, duration)
 
 func update_logic(delta: float) -> void:

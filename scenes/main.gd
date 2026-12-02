@@ -75,6 +75,7 @@ var ui_arena_desc_label: Label
 var ui_options_card: Panel
 var ui_mode_label: Label
 var ui_mode_toggle_btn: Button
+var ui_time_toggle_btn: Button
 var ui_powerup_label: Label
 var ui_powerup_toggle_btn: Button
 var ui_leaderboard_btn: Button
@@ -379,6 +380,17 @@ func _build_ui() -> void:
 	ui_mode_toggle_btn.pressed.connect(cycle_match_mode)
 	shell.match_box.add_child(ui_mode_toggle_btn)
 
+	ui_time_toggle_btn = Button.new()
+	ui_time_toggle_btn.text = "◀ SPIELZEIT: %s ▶" % RollConfig.match_duration_label()
+	ui_time_toggle_btn.custom_minimum_size = Vector2(320, 46)
+	ui_time_toggle_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ui_time_toggle_btn.pressed.connect(func() -> void:
+		RollConfig.cycle_match_duration(1, true)
+		ui_time_toggle_btn.text = "◀ SPIELZEIT: %s ▶" % RollConfig.match_duration_label()
+		_update_menu_summary()
+	)
+	shell.match_box.add_child(ui_time_toggle_btn)
+
 	ui_powerup_label = Label.new()
 	ui_powerup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui_powerup_label.add_theme_font_size_override("font_size", 20)
@@ -389,7 +401,7 @@ func _build_ui() -> void:
 	ui_powerup_toggle_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ui_powerup_toggle_btn.pressed.connect(toggle_powerups)
 	shell.match_box.add_child(ui_powerup_toggle_btn)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [ui_mode_toggle_btn, ui_powerup_toggle_btn])
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [ui_mode_toggle_btn, ui_time_toggle_btn, ui_powerup_toggle_btn])
 
 	# Subpage: EXTRA (Bestenliste)
 	shell.enable_extra_page("BESTENLISTE")
@@ -655,7 +667,7 @@ func _update_menu_summary() -> void:
 			humans += 1
 	var arena_txt := current_arena.arena_name if current_arena else "Arena"
 	var mode_txt := state_manager.get_mode_name() if state_manager else "Einzelmatch"
-	(ui_lobby_panel as ArcadeMenuShell).set_summary("%d Mensch(en) + %d KI-Bot(s)   •   %s   •   %s" % [humans, bots, arena_txt, mode_txt])
+	(ui_lobby_panel as ArcadeMenuShell).set_summary("%d Mensch(en) + %d KI-Bot(s)   •   %s   •   %s   •   %s" % [humans, bots, arena_txt, mode_txt, RollConfig.match_duration_label()])
 
 func _unhandled_input(event: InputEvent) -> void:
 	if ui_pause_overlay and ui_pause_overlay.visible:
@@ -668,6 +680,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ArcadeNav.is_start(event) and not (event is InputEventKey and event.keycode == KEY_ESCAPE):
 			start_match_from_lobby()
 			return
+		if ui_lobby_panel is ArcadeMenuShell and (ui_lobby_panel as ArcadeMenuShell).visible and (ui_lobby_panel as ArcadeMenuShell).current_page == ArcadeMenuShell.Page.MATCH:
+			var match_step := -1 if event.is_action_pressed("ui_left") else (1 if event.is_action_pressed("ui_right") else 0)
+			if match_step != 0:
+				var focused := get_viewport().gui_get_focus_owner()
+				if focused == ui_time_toggle_btn:
+					RollConfig.cycle_match_duration(match_step, false)
+					ui_time_toggle_btn.text = "◀ SPIELZEIT: %s ▶" % RollConfig.match_duration_label()
+					_update_menu_summary()
+					get_viewport().set_input_as_handled()
+					return
+				elif focused == ui_mode_toggle_btn:
+					cycle_match_mode()
+					get_viewport().set_input_as_handled()
+					return
+				elif focused == ui_powerup_toggle_btn:
+					toggle_powerups()
+					get_viewport().set_input_as_handled()
+					return
 		if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A:
 			if ArcadeNav.activate_focused(get_viewport()):
 				return

@@ -265,6 +265,16 @@ func _test_main_scene() -> bool:
 	assert(main_game._next_arena_from_pool() == BaseArena.ArenaType.CLASSIC_RING, "Sequential order should pick next arena in pool")
 	main_game.ui_arena_picker.action_pressed.emit("order")
 	assert(main_game.random_arena_order == true, "Second order action should toggle random_arena_order back to true")
+
+	# Einstellbare Spielzeit testen
+	assert(main_game.ui_time_toggle_btn != null, "Match duration button should exist")
+	var orig_duration := RollConfig.match_duration_seconds
+	RollConfig.cycle_match_duration(1)
+	assert(RollConfig.match_duration_seconds == 90.0, "Match duration should step up to 90s")
+	var sm := RollStateManager.new()
+	sm.start_match()
+	assert(sm.time_remaining == 90.0, "Started match should use configured duration")
+	RollConfig.match_duration_seconds = orig_duration
 	
 	# Bot Toggle testen
 	main_game.toggle_p2_bot()

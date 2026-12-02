@@ -40,8 +40,22 @@ const TRAP_COOLDOWN: float = 3.5
 
 # Match-Regeln & Zeiten
 const MATCH_DURATION_SECONDS: float = 60.0
+const MATCH_DURATIONS: Array[float] = [30.0, 45.0, 60.0, 90.0, 120.0, 180.0]
+static var match_duration_seconds: float = MATCH_DURATION_SECONDS
 const WARMUP_DURATION_SECONDS: float = 3.0
 const RESPAWN_DELAY_SECONDS: float = 1.5
+
+
+static func cycle_match_duration(step: int, wrap: bool = false) -> void:
+	var idx: int = MATCH_DURATIONS.find(match_duration_seconds)
+	if idx < 0:
+		idx = MATCH_DURATIONS.find(MATCH_DURATION_SECONDS)
+	var next_idx := posmod(idx + step, MATCH_DURATIONS.size()) if wrap else clampi(idx + step, 0, MATCH_DURATIONS.size() - 1)
+	match_duration_seconds = MATCH_DURATIONS[next_idx]
+
+
+static func match_duration_label() -> String:
+	return "%d s" % int(match_duration_seconds)
 
 # Kamera-Parameter (Dynamische Nahansicht für packendes Spielgefühl)
 const CAMERA_MIN_DISTANCE: float = 7.0
