@@ -329,7 +329,7 @@ func _build_ui() -> void:
 
 	# Subpage: ARENA
 	ui_arena_picker = ArcadeArenaPicker.new()
-	ui_arena_picker.min_enabled = 1
+	ui_arena_picker.min_enabled = 0
 	var rr_items: Array[Dictionary] = [
 		{"id": str(BaseArena.ArenaType.PURE_RING), "title": "PURE RING", "subtitle": "Klassischer runder Sumo-Ring ohne Hindernisse", "tags": ["Klassik"], "enabled": true},
 		{"id": str(BaseArena.ArenaType.CLASSIC_RING), "title": "CLASSIC RING", "subtitle": "Standard-Arena mit Säulen & Fallen", "tags": ["Klassik", "Fallen"], "enabled": true},
@@ -356,9 +356,7 @@ func _build_ui() -> void:
 		arena_pool.clear()
 		for s in ids:
 			arena_pool.append(int(s))
-		if arena_pool.is_empty():
-			arena_pool = [0]
-		if not arena_pool.has(int(selected_arena_type)):
+		if not arena_pool.is_empty() and not arena_pool.has(int(selected_arena_type)):
 			selected_arena_type = arena_pool[0] as BaseArena.ArenaType
 			_load_arena(selected_arena_type)
 		else:
