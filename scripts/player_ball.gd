@@ -49,12 +49,15 @@ var nitro_charges: int = 0
 signal fell_off(player_id: int, last_hitter_id: int)
 signal impact_occurred(force: float, pos: Vector3)
 signal boost_triggered(pos: Vector3, dir: Vector3)
+signal respawned(player_id: int, spawn_pos: Vector3)
+
+var _spawn_damp_timer: float = 0.35
 
 func _ready() -> void:
 	initial_spawn_point = global_position if is_inside_tree() else position
 	mass = RollConfig.BALL_MASS
-	linear_damp = 0.45
-	angular_damp = 0.5
+	linear_damp = 0.12
+	angular_damp = 0.15
 	
 	# Physik-Material einrichten
 	var phys_mat = PhysicsMaterial.new()
@@ -145,6 +148,10 @@ func _setup_visuals() -> void:
 		add_child(_powerup_tag)
 
 func _physics_process(delta: float) -> void:
+	if _spawn_damp_timer > 0.0:
+		_spawn_damp_timer = maxf(0.0, _spawn_damp_timer - delta)
+		linear_damp = 2.2 if _spawn_damp_timer > 0.0 else 0.12
+
 	if not is_active:
 		if respawn_timer > 0.0:
 			respawn_timer -= delta
@@ -457,7 +464,8 @@ func _check_out_of_bounds() -> void:
 		respawn_timer = RollConfig.RESPAWN_DELAY_SECONDS
 
 func respawn(pos: Vector3 = initial_spawn_point) -> void:
-	_teleport_target = pos + Vector3(0, 2.0, 0)
+	_teleport_target = pos + Vector3(0, 2.3, 0)
+	_spawn_damp_timer = 0.45
 	clear_powerup()
 	if is_inside_tree():
 		_pending_teleport = true
@@ -470,23 +478,27 @@ func respawn(pos: Vector3 = initial_spawn_point) -> void:
 	last_hit_by_id = 0
 	last_hit_timer = 0.0
 	boost_cooldown_timer = 0.0
+	respawned.emit(player_id, pos)
 
 func _on_body_entered(body: Node) -> void:
 	if body is PlayerBall and body != self:
 		last_hit_by_id = body.player_id
 		last_hit_timer = 1.5
-		var rel_force = (linear_velocity - body.linear_velocity).length()
-		
-		# Direkter Knockback-Impuls basierend auf eigener Angriffsgeschwindigkeit zum Gegner
+		var rel_vel = linear_velocity - body.linear_velocity
+		var rel_force = rel_vel.length()
+
+		# Starkes horizontales Abprallen ohne vertikales Springen
 		var my_pos = global_position if is_inside_tree() else position
 		var other_pos = body.global_position if body.is_inside_tree() else body.position
 		var push_2d = Vector2(other_pos.x - my_pos.x, other_pos.z - my_pos.z)
-		if push_2d.length_squared() > 0.001 and rel_force > 2.5:
+		if push_2d.length_squared() > 0.001:
 			var push_dir = Vector3(push_2d.x, 0.0, push_2d.y).normalized()
-			var attack_align = clampf(linear_velocity.dot(push_dir) / maxf(rel_force, 0.1), 0.15, 1.0)
-			var impact_scale = clampf(rel_force / RollConfig.MAX_LINEAR_SPEED, 0.25, 1.35)
+			var rel_normal = maxf(0.0, rel_vel.dot(push_dir))
+			var bounce_impulse = rel_normal * mass * 0.92
+			var base_knockback = RollConfig.COLLISION_KNOCKBACK * clampf(rel_force / RollConfig.MAX_LINEAR_SPEED, 0.3, 1.4)
 			var mass_ratio = clampf(mass / maxf(body.mass, 0.1), 0.5, 2.5)
-			body.apply_central_impulse(push_dir * RollConfig.COLLISION_KNOCKBACK * attack_align * impact_scale * mass_ratio)
+			body.apply_central_impulse(push_dir * (base_knockback + bounce_impulse) * mass_ratio)
+			apply_central_impulse(-push_dir * (base_knockback * 0.45 + bounce_impulse * 0.85))
 		
 		# Stachelkugel-Stoßkraftverstärkung
 		if active_powerup == int(PowerUpToken.Type.SPIKE_WHEEL):

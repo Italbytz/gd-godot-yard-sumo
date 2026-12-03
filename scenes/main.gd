@@ -197,6 +197,7 @@ func _build_scene() -> void:
 		p.fell_off.connect(_on_player_fell_off)
 		p.impact_occurred.connect(_on_ball_impact)
 		p.boost_triggered.connect(_on_ball_boost)
+		p.respawned.connect(_on_player_respawned)
 		add_child(p)
 		players.append(p)
 	
@@ -803,6 +804,37 @@ func _on_leaderboard_reset_pressed() -> void:
 	if leaderboard:
 		leaderboard.reset_all_stats()
 		_update_leaderboard_content()
+
+func _on_player_respawned(_pid: int, spawn_pos: Vector3) -> void:
+	if state_manager == null or (state_manager.current_state != RollStateManager.MatchState.PLAYING and state_manager.current_state != RollStateManager.MatchState.SUDDEN_DEATH):
+		return
+	var pad := StaticBody3D.new()
+	pad.position = Vector3(spawn_pos.x, 1.35, spawn_pos.z)
+	var col := CollisionShape3D.new()
+	var cs := CylinderShape3D.new()
+	cs.radius = 1.75
+	cs.height = 0.24
+	col.shape = cs
+	pad.add_child(col)
+	var mesh := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.75
+	cm.bottom_radius = 1.65
+	cm.height = 0.24
+	mesh.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 0.9, 1.0, 0.72)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(0.2, 0.85, 1.0)
+	mat.emission_energy_multiplier = 1.5
+	mesh.material_override = mat
+	pad.add_child(mesh)
+	add_child(pad)
+	var tw := create_tween()
+	tw.tween_interval(2.0)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
+	tw.tween_callback(pad.queue_free)
 
 func _load_arena(type: BaseArena.ArenaType) -> void:
 	if current_arena:
