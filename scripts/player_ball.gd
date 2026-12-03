@@ -56,8 +56,8 @@ var _spawn_damp_timer: float = 0.35
 func _ready() -> void:
 	initial_spawn_point = global_position if is_inside_tree() else position
 	mass = RollConfig.BALL_MASS
-	linear_damp = 0.12
-	angular_damp = 0.15
+	linear_damp = 0.26
+	angular_damp = 0.30
 	
 	# Physik-Material einrichten
 	var phys_mat = PhysicsMaterial.new()
@@ -150,7 +150,7 @@ func _setup_visuals() -> void:
 func _physics_process(delta: float) -> void:
 	if _spawn_damp_timer > 0.0:
 		_spawn_damp_timer = maxf(0.0, _spawn_damp_timer - delta)
-		linear_damp = 2.2 if _spawn_damp_timer > 0.0 else 0.12
+		linear_damp = 2.2 if _spawn_damp_timer > 0.0 else 0.26
 
 	if not is_active:
 		if respawn_timer > 0.0:
@@ -228,16 +228,17 @@ func _handle_bot_ai(_delta: float) -> void:
 	var dist_from_center = Vector2(my_pos.x, my_pos.z).length()
 	var steer_vec = Vector2.ZERO
 	
-	# 1. Edge-Avoidance: Nur direkt am Rand hart zur Mitte steuern (+ Notfall-Boost)
+	# 1. Edge-Avoidance mit Vorausschau (verhindert Selbstmord durch Nachrollen/Boost)
 	var radial_2d = Vector2(my_pos.x, my_pos.z)
 	var to_center = -radial_2d.normalized() if dist_from_center > 0.01 else Vector2.ZERO
 	var vel_2d = Vector2(linear_velocity.x, linear_velocity.z)
-	var danger_radius = RollConfig.ARENA_RADIUS * 0.85
-	var soft_edge_radius = RollConfig.ARENA_RADIUS * 0.76
-	
-	if dist_from_center > danger_radius:
-		steer_vec = to_center * 1.5
-		if boost_cooldown_timer <= 0.0 and vel_2d.dot(to_center) < -1.5:
+	var predicted_dist = (radial_2d + vel_2d * 0.35).length()
+	var danger_radius = RollConfig.ARENA_RADIUS * 0.78
+	var soft_edge_radius = RollConfig.ARENA_RADIUS * 0.68
+
+	if dist_from_center > danger_radius or predicted_dist > RollConfig.ARENA_RADIUS * 0.86:
+		steer_vec = to_center * 1.6
+		if boost_cooldown_timer <= 0.0 and vel_2d.dot(to_center) < -2.0:
 			trigger_boost(to_center)
 	else:
 		# 2. Nächsten aktiven Gegner anvisieren (Seek & Ram)
@@ -250,16 +251,17 @@ func _handle_bot_ai(_delta: float) -> void:
 			if opp_dist > 0.05:
 				steer_vec = to_opp.normalized()
 			
-			# Leichte Randkorrektur nur, wenn wir weiter außen sind als der Gegner
+			# Randkorrektur am äußeren Drittel
 			var opp_dist_center = Vector2(opp_pos.x, opp_pos.z).length()
 			if dist_from_center > soft_edge_radius and opp_dist_center < dist_from_center:
-				steer_vec = (steer_vec + to_center * 0.55).normalized()
+				steer_vec = (steer_vec + to_center * 0.75).normalized()
 			
-			# 3. Rammschub / Boost bei Ausrichtung und passender Distanz
+			# 3. Rammschub / Boost nur bei sicherer Entfernung zum Rand
 			if opp_dist < 6.5 and opp_dist > 0.9 and boost_cooldown_timer <= 0.0:
-				if vel_2d.length() > 0.6:
+				var boost_safe := (dist_from_center < RollConfig.ARENA_RADIUS * 0.68) and (opp_dist_center < RollConfig.ARENA_RADIUS * 0.78)
+				if boost_safe and vel_2d.length() > 0.6:
 					var dot = vel_2d.normalized().dot(to_opp.normalized())
-					if dot > 0.25: # schaut ungefähr in Richtung des Gegners
+					if dot > 0.35:
 						trigger_boost(to_opp.normalized())
 	
 	# 4. Kraft anwenden & Blickrichtung ausrichten
@@ -494,11 +496,11 @@ func _on_body_entered(body: Node) -> void:
 		if push_2d.length_squared() > 0.001:
 			var push_dir = Vector3(push_2d.x, 0.0, push_2d.y).normalized()
 			var rel_normal = maxf(0.0, rel_vel.dot(push_dir))
-			var bounce_impulse = rel_normal * mass * 0.92
-			var base_knockback = RollConfig.COLLISION_KNOCKBACK * clampf(rel_force / RollConfig.MAX_LINEAR_SPEED, 0.3, 1.4)
+			var bounce_impulse = rel_normal * mass * 0.48
+			var base_knockback = RollConfig.COLLISION_KNOCKBACK * clampf(rel_force / RollConfig.MAX_LINEAR_SPEED, 0.25, 1.2)
 			var mass_ratio = clampf(mass / maxf(body.mass, 0.1), 0.5, 2.5)
 			body.apply_central_impulse(push_dir * (base_knockback + bounce_impulse) * mass_ratio)
-			apply_central_impulse(-push_dir * (base_knockback * 0.45 + bounce_impulse * 0.85))
+			apply_central_impulse(-push_dir * (base_knockback * 0.25 + bounce_impulse * 0.45))
 		
 		# Stachelkugel-Stoßkraftverstärkung
 		if active_powerup == int(PowerUpToken.Type.SPIKE_WHEEL):

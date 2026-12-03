@@ -812,28 +812,42 @@ func _on_player_respawned(_pid: int, spawn_pos: Vector3) -> void:
 	pad.position = Vector3(spawn_pos.x, 1.35, spawn_pos.z)
 	var col := CollisionShape3D.new()
 	var cs := CylinderShape3D.new()
-	cs.radius = 1.75
-	cs.height = 0.24
+	cs.radius = 1.85
+	cs.height = 0.28
 	col.shape = cs
 	pad.add_child(col)
+
 	var mesh := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 1.75
+	cm.top_radius = 1.85
 	cm.bottom_radius = 1.65
-	cm.height = 0.24
+	cm.height = 0.28
 	mesh.mesh = cm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.2, 0.9, 1.0, 0.72)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.emission_enabled = true
-	mat.emission = Color(0.2, 0.85, 1.0)
-	mat.emission_energy_multiplier = 1.5
-	mesh.material_override = mat
+	var deck_mat := BaseArena.get_surface_material("metal_rim", Color(0.18, 0.24, 0.34))
+	deck_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.material_override = deck_mat
 	pad.add_child(mesh)
+
+	var rim := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.72
+	tm.outer_radius = 1.92
+	rim.mesh = tm
+	rim.position.y = 0.14
+	var rim_mat := StandardMaterial3D.new()
+	rim_mat.albedo_color = Color(1.0, 0.82, 0.18)
+	rim_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rim_mat.emission_enabled = true
+	rim_mat.emission = Color(1.0, 0.78, 0.12)
+	rim_mat.emission_energy_multiplier = 2.0
+	rim.material_override = rim_mat
+	pad.add_child(rim)
+
 	add_child(pad)
 	var tw := create_tween()
 	tw.tween_interval(2.0)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
+	tw.tween_property(deck_mat, "albedo_color:a", 0.0, 0.45)
+	tw.parallel().tween_property(rim_mat, "albedo_color:a", 0.0, 0.45)
 	tw.tween_callback(pad.queue_free)
 
 func _load_arena(type: BaseArena.ArenaType) -> void:
