@@ -286,7 +286,7 @@ func _build_ui() -> void:
 	ui_hud_container.add_child(in_game_hint)
 	
 	# --- Pre-Match Hauptmenü (ClanBomber-Stil via ArcadeMenuShell) ---
-	var shell := ArcadeMenuShell.new("ROLL & RUMBLE")
+	var shell := ArcadeMenuShell.new("COUCH SUMO")
 	shell.auto_lobby_music = false
 	shell.apply_theme_preset(ArcadeTheme.Preset.RETRO_GOLD)
 	shell.start_requested.connect(start_match_from_lobby)
@@ -529,7 +529,7 @@ func _build_ui() -> void:
 	ui_leaderboard_modal.add_child(lb_panel)
 	
 	var lb_title = Label.new()
-	lb_title.text = "🏆 ROLL & RUMBLE — EWIGE BESTENLISTE 🏆"
+	lb_title.text = "🏆 COUCH SUMO — EWIGE BESTENLISTE 🏆"
 	lb_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lb_title.position = Vector2(20, 20)
 	lb_title.size = Vector2(960, 45)

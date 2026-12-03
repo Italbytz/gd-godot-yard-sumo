@@ -1,4 +1,4 @@
-# Roll & Rumble (Godot 4)
+# Couch Sumo (Godot 4)
 
 Die Arcade-Ansichten zeigen einzelne Matchergebnisse und eine ewige Rangliste nach Siegen mit KOs, Stürzen und Rundensiegen. Erfasst werden menschliche Spieler; beide Listen beginnen neu und alte Daten bleiben erhalten.
 
