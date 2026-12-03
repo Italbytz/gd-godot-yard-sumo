@@ -26,7 +26,7 @@ const LeaderboardManager = preload("res://scripts/leaderboard_manager.gd")
 const Trophy3D = preload("res://scripts/trophy_3d.gd")
 
 func _init() -> void:
-	print("\n--- Running Headless Godot 4 Unit & Gameplay Tests for Roll & Rumble 3D ---")
+	print("\n--- Running Headless Godot 4 Unit & Gameplay Tests for Roll & Rumble ---")
 	var success = true
 	
 	success = success and _test_config()
@@ -42,7 +42,7 @@ func _init() -> void:
 	success = success and _test_leaderboard_and_trophy()
 	
 	if success:
-		print("=== ALL TESTS FOR ROLL & RUMBLE 3D PASSED SUCCESSFULLY! ===\n")
+		print("=== ALL TESTS FOR ROLL & RUMBLE PASSED SUCCESSFULLY! ===\n")
 		quit(0)
 	else:
 		printerr("=== SOME TESTS FAILED! ===")
