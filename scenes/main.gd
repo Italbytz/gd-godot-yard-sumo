@@ -14,6 +14,10 @@ const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd
 const WobblySeesawArena = preload("res://scripts/arenas/wobbly_seesaw.gd")
 const BumperPinballArena = preload("res://scripts/arenas/bumper_pinball.gd")
 const IceSlickArena = preload("res://scripts/arenas/ice_slick.gd")
+const WindyFansArena = preload("res://scripts/arenas/windy_fans.gd")
+const SkyPopupsArena = preload("res://scripts/arenas/sky_popups.gd")
+const CatapultTowerArena = preload("res://scripts/arenas/catapult_tower.gd")
+const ElevatorLifterArena = preload("res://scripts/arenas/elevator_lifter.gd")
 const RollSoundManager = preload("res://scripts/sound_manager.gd")
 const RollImpactParticles = preload("res://scripts/impact_particles.gd")
 const PowerUpSpawner = preload("res://scripts/powerup_spawner.gd")
@@ -36,7 +40,7 @@ var state_manager: RollStateManager
 var leaderboard: LeaderboardManager
 var current_arena: BaseArena
 var selected_arena_type: BaseArena.ArenaType = BaseArena.ArenaType.PURE_RING
-var arena_pool: Array[int] = [0, 1, 2, 3, 4, 5]
+var arena_pool: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 var random_arena_order: bool = true
 var _arena_rng := RandomNumberGenerator.new()
 var sound_manager: RollSoundManager
@@ -337,6 +341,10 @@ func _build_ui() -> void:
 		{"id": str(BaseArena.ArenaType.WOBBLY_SEESAW), "title": "WOBBLY SEESAW", "subtitle": "Wippender Untergrund fordert Balance", "tags": ["Balance"], "enabled": true},
 		{"id": str(BaseArena.ArenaType.BUMPER_PINBALL), "title": "BUMPER PINBALL", "subtitle": "Flipper-Bumper schleudern Kugeln zurück", "tags": ["Flipper"], "enabled": true},
 		{"id": str(BaseArena.ArenaType.ICE_SLICK), "title": "ICE SLICK", "subtitle": "Rutschige Eisfläche mit wenig Grip", "tags": ["Eis"], "enabled": true},
+		{"id": str(BaseArena.ArenaType.WINDY_FANS), "title": "WINDY FANS", "subtitle": "3 Wind-Turbinen erzeugen spürbare Böen", "tags": ["Wind"], "enabled": true},
+		{"id": str(BaseArena.ArenaType.SKY_POPUPS), "title": "SKY POP-UPS", "subtitle": "Ausfahrende Zylinder und Rand-Puffer", "tags": ["Dynamisch"], "enabled": true},
+		{"id": str(BaseArena.ArenaType.CATAPULT_TOWER), "title": "CATAPULT TOWER", "subtitle": "Zentrales Katapult & 4 Drehtürme", "tags": ["Katapult"], "enabled": true},
+		{"id": str(BaseArena.ArenaType.ELEVATOR_LIFTER), "title": "ELEVATOR LIFTER", "subtitle": "Gegenläufige Hebebühnen im Ring", "tags": ["Höhe"], "enabled": true},
 	]
 	ui_arena_picker.set_arenas(rr_items)
 	ui_arena_picker.set_extra_actions([
@@ -815,6 +823,14 @@ func _load_arena(type: BaseArena.ArenaType) -> void:
 			current_arena = BumperPinballArena.new()
 		BaseArena.ArenaType.ICE_SLICK:
 			current_arena = IceSlickArena.new()
+		BaseArena.ArenaType.WINDY_FANS:
+			current_arena = WindyFansArena.new()
+		BaseArena.ArenaType.SKY_POPUPS:
+			current_arena = SkyPopupsArena.new()
+		BaseArena.ArenaType.CATAPULT_TOWER:
+			current_arena = CatapultTowerArena.new()
+		BaseArena.ArenaType.ELEVATOR_LIFTER:
+			current_arena = ElevatorLifterArena.new()
 		_:
 			current_arena = PureRingArena.new()
 	

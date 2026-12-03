@@ -9,7 +9,11 @@ enum ArenaType {
 	DIZZY_SPINNER,
 	WOBBLY_SEESAW,
 	BUMPER_PINBALL,
-	ICE_SLICK
+	ICE_SLICK,
+	WINDY_FANS,
+	SKY_POPUPS,
+	CATAPULT_TOWER,
+	ELEVATOR_LIFTER
 }
 
 var arena_name: String = "Base Arena"
