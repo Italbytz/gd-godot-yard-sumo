@@ -43,15 +43,15 @@ jobs:
 
       - name: Export Windows Desktop
         run: |
-          godot --headless --export-release "Windows Desktop" builds/windows/RollAndRumble.exe || test -f builds/windows/RollAndRumble.exe
+          godot --headless --export-release "Windows Desktop" builds/windows/CouchSumo.exe || test -f builds/windows/CouchSumo.exe
 
       - name: Export Linux
         run: |
-          godot --headless --export-release "Linux" builds/linux/RollAndRumble.x86_64 || test -f builds/linux/RollAndRumble.x86_64
+          godot --headless --export-release "Linux" builds/linux/CouchSumo.x86_64 || test -f builds/linux/CouchSumo.x86_64
 
       - name: Export macOS
         run: |
-          godot --headless --export-release "macOS" builds/macos/RollAndRumble.zip || test -f builds/macos/RollAndRumble.zip
+          godot --headless --export-release "macOS" builds/macos/CouchSumo.zip || test -f builds/macos/CouchSumo.zip
 
       - name: Export Web (HTML5)
         run: |
@@ -59,44 +59,44 @@ jobs:
 
       - name: Package ZIP Archives
         run: |
-          cd builds/windows && zip -r ../../RollAndRumble-Windows.zip RollAndRumble.exe && cd ../..
-          cd builds/linux && zip -r ../../RollAndRumble-Linux.zip RollAndRumble.x86_64 && cd ../..
-          cp builds/macos/RollAndRumble.zip RollAndRumble-macOS.zip
-          cd builds/web && zip -r ../../RollAndRumble-Web.zip . && cd ../..
+          cd builds/windows && zip -r ../../CouchSumo-Windows.zip CouchSumo.exe && cd ../..
+          cd builds/linux && zip -r ../../CouchSumo-Linux.zip CouchSumo.x86_64 && cd ../..
+          cp builds/macos/CouchSumo.zip CouchSumo-macOS.zip
+          cd builds/web && zip -r ../../CouchSumo-Web.zip . && cd ../..
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RollAndRumble-Windows
-          path: RollAndRumble-Windows.zip
+          name: CouchSumo-Windows
+          path: CouchSumo-Windows.zip
 
       - name: Upload Linux Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RollAndRumble-Linux
-          path: RollAndRumble-Linux.zip
+          name: CouchSumo-Linux
+          path: CouchSumo-Linux.zip
 
       - name: Upload macOS Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RollAndRumble-macOS
-          path: RollAndRumble-macOS.zip
+          name: CouchSumo-macOS
+          path: CouchSumo-macOS.zip
 
       - name: Upload Web Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RollAndRumble-Web
-          path: RollAndRumble-Web.zip
+          name: CouchSumo-Web
+          path: CouchSumo-Web.zip
 
       - name: Create GitHub Release (on tag)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            RollAndRumble-Windows.zip
-            RollAndRumble-Linux.zip
-            RollAndRumble-macOS.zip
-            RollAndRumble-Web.zip
+            CouchSumo-Windows.zip
+            CouchSumo-Linux.zip
+            CouchSumo-macOS.zip
+            CouchSumo-Web.zip
           generate_release_notes: true
           draft: false
           prerelease: true
@@ -128,3 +128,4 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+

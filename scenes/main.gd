@@ -335,22 +335,15 @@ func _build_ui() -> void:
 	# Subpage: ARENA
 	ui_arena_picker = ArcadeArenaPicker.new()
 	ui_arena_picker.min_enabled = 0
-	var rr_items: Array[Dictionary] = [
-		{"id": str(BaseArena.ArenaType.PURE_RING), "title": "PURE RING", "subtitle": "Klassischer runder Sumo-Ring ohne Hindernisse", "tags": ["Klassik"], "enabled": true},
-		{"id": str(BaseArena.ArenaType.CLASSIC_RING), "title": "CLASSIC RING", "subtitle": "Standard-Arena mit Säulen & Fallen", "tags": ["Klassik", "Fallen"], "enabled": true},
-		{"id": str(BaseArena.ArenaType.DIZZY_SPINNER), "title": "DIZZY SPINNER", "subtitle": "Rotierende Plattformen drehen das Feld", "tags": ["Drehung"], "enabled": true},
-		{"id": str(BaseArena.ArenaType.WOBBLY_SEESAW), "title": "WOBBLY SEESAW", "subtitle": "Wippender Untergrund fordert Balance", "tags": ["Balance"], "enabled": true},
-		{"id": str(BaseArena.ArenaType.BUMPER_PINBALL), "title": "BUMPER PINBALL", "subtitle": "Flipper-Bumper schleudern Kugeln zurück", "tags": ["Flipper"], "enabled": true},
-		{"id": str(BaseArena.ArenaType.ICE_SLICK), "title": "ICE SLICK", "subtitle": "Rutschige Eisfläche mit wenig Grip", "tags": ["Eis"], "enabled": true},
-		{"id": str(BaseArena.ArenaType.WINDY_FANS), "title": "WINDY FANS", "subtitle": "3 Wind-Turbinen erzeugen spürbare Böen", "tags": ["Wind"], "enabled": true},
-		{"id": str(BaseArena.ArenaType.SKY_POPUPS), "title": "SKY POP-UPS", "subtitle": "Ausfahrende Zylinder und Rand-Puffer", "tags": ["Dynamisch"], "enabled": true},
-		{"id": str(BaseArena.ArenaType.CATAPULT_TOWER), "title": "CATAPULT TOWER", "subtitle": "Zentrales Katapult & 4 Drehtürme", "tags": ["Katapult"], "enabled": true},
-		{"id": str(BaseArena.ArenaType.ELEVATOR_LIFTER), "title": "ELEVATOR LIFTER", "subtitle": "Gegenläufige Hebebühnen im Ring", "tags": ["Höhe"], "enabled": true},
-	]
+	var rr_items: Array[Dictionary] = _build_sumo_arena_items()
 	ui_arena_picker.set_arenas(rr_items)
 	ui_arena_picker.set_extra_actions([
 		{"id": "order", "label": "REIHENFOLGE: ZUFÄLLIG" if random_arena_order else "REIHENFOLGE: DER REIHE NACH"},
 	])
+	shell.locale_changed.connect(func(_loc: String) -> void:
+		ui_arena_picker.set_arenas(_build_sumo_arena_items())
+		_update_menu_summary()
+	)
 	ui_arena_picker.action_pressed.connect(func(action_id: String) -> void:
 		if action_id == "order":
 			random_arena_order = not random_arena_order
@@ -529,7 +522,7 @@ func _build_ui() -> void:
 	ui_leaderboard_modal.add_child(lb_panel)
 	
 	var lb_title = Label.new()
-	lb_title.text = "🏆 COUCH SUMO — EWIGE BESTENLISTE 🏆"
+	lb_title.text = tr("LB_TITLE") if tr("LB_TITLE") != "LB_TITLE" else "🏆 COUCH SUMO — EWIGE BESTENLISTE 🏆"
 	lb_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lb_title.position = Vector2(20, 20)
 	lb_title.size = Vector2(960, 45)
@@ -849,6 +842,31 @@ func _on_player_respawned(_pid: int, spawn_pos: Vector3) -> void:
 	tw.tween_property(deck_mat, "albedo_color:a", 0.0, 0.45)
 	tw.parallel().tween_property(rim_mat, "albedo_color:a", 0.0, 0.45)
 	tw.tween_callback(pad.queue_free)
+
+func _build_sumo_arena_items() -> Array[Dictionary]:
+	var specs := [
+		[BaseArena.ArenaType.PURE_RING, "PURE RING", "ARENA_PURE_SUB", ["Klassik"]],
+		[BaseArena.ArenaType.CLASSIC_RING, "CLASSIC RING", "ARENA_CLASSIC_SUB", ["Klassik", "Fallen"]],
+		[BaseArena.ArenaType.DIZZY_SPINNER, "DIZZY SPINNER", "ARENA_DIZZY_SUB", ["Drehung"]],
+		[BaseArena.ArenaType.WOBBLY_SEESAW, "WOBBLY SEESAW", "ARENA_WOBBLY_SUB", ["Balance"]],
+		[BaseArena.ArenaType.BUMPER_PINBALL, "BUMPER PINBALL", "ARENA_PINBALL_SUB", ["Flipper"]],
+		[BaseArena.ArenaType.ICE_SLICK, "ICE SLICK", "ARENA_ICE_SUB", ["Eis"]],
+		[BaseArena.ArenaType.WINDY_FANS, "WINDY FANS", "ARENA_WINDY_SUB", ["Wind"]],
+		[BaseArena.ArenaType.SKY_POPUPS, "SKY POP-UPS", "ARENA_SKY_SUB", ["Dynamisch"]],
+		[BaseArena.ArenaType.CATAPULT_TOWER, "CATAPULT TOWER", "ARENA_CATAPULT_SUB", ["Katapult"]],
+		[BaseArena.ArenaType.ELEVATOR_LIFTER, "ELEVATOR LIFTER", "ARENA_LIFTER_SUB", ["Höhe"]],
+	]
+	var out: Array[Dictionary] = []
+	for s in specs:
+		var aid := int(s[0])
+		out.append({
+			"id": str(aid),
+			"title": s[1],
+			"subtitle": tr(s[2]),
+			"tags": s[3],
+			"enabled": arena_pool.is_empty() or arena_pool.has(aid)
+		})
+	return out
 
 func _load_arena(type: BaseArena.ArenaType) -> void:
 	if current_arena:
