@@ -52,6 +52,7 @@ signal boost_triggered(pos: Vector3, dir: Vector3)
 signal respawned(player_id: int, spawn_pos: Vector3)
 
 var _spawn_damp_timer: float = 0.35
+var _prev_vel_xz: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	initial_spawn_point = global_position if is_inside_tree() else position
@@ -151,6 +152,8 @@ func _physics_process(delta: float) -> void:
 	if _spawn_damp_timer > 0.0:
 		_spawn_damp_timer = maxf(0.0, _spawn_damp_timer - delta)
 		linear_damp = 2.2 if _spawn_damp_timer > 0.0 else 0.26
+
+	_prev_vel_xz = Vector2(linear_velocity.x, linear_velocity.z)
 
 	if not is_active:
 		if respawn_timer > 0.0:
@@ -486,27 +489,35 @@ func _on_body_entered(body: Node) -> void:
 	if body is PlayerBall and body != self:
 		last_hit_by_id = body.player_id
 		last_hit_timer = 1.5
-		var rel_vel = linear_velocity - body.linear_velocity
-		var rel_force = rel_vel.length()
-
-		# Starkes horizontales Abprallen ohne vertikales Springen
-		var my_pos = global_position if is_inside_tree() else position
-		var other_pos = body.global_position if body.is_inside_tree() else body.position
-		var push_2d = Vector2(other_pos.x - my_pos.x, other_pos.z - my_pos.z)
-		if push_2d.length_squared() > 0.001:
-			var push_dir = Vector3(push_2d.x, 0.0, push_2d.y).normalized()
-			var rel_normal = maxf(0.0, rel_vel.dot(push_dir))
-			var bounce_impulse = rel_normal * mass * 0.48
-			var base_knockback = RollConfig.COLLISION_KNOCKBACK * clampf(rel_force / RollConfig.MAX_LINEAR_SPEED, 0.25, 1.2)
-			var mass_ratio = clampf(mass / maxf(body.mass, 0.1), 0.5, 2.5)
-			body.apply_central_impulse(push_dir * (base_knockback + bounce_impulse) * mass_ratio)
-			apply_central_impulse(-push_dir * (base_knockback * 0.25 + bounce_impulse * 0.45))
-		
-		# Stachelkugel-Stoßkraftverstärkung
-		if active_powerup == int(PowerUpToken.Type.SPIKE_WHEEL):
-			var push_dir = (other_pos - my_pos).normalized()
-			body.apply_central_impulse(push_dir * RollConfig.BOOST_IMPULSE * RollConfig.POWERUP_SPIKE_IMPULSE_MULTIPLIER)
-			rel_force *= RollConfig.POWERUP_SPIKE_IMPULSE_MULTIPLIER
-			
-		impact_occurred.emit(rel_force, my_pos)
+		if player_id < body.player_id:
+			var my_pos = global_position if is_inside_tree() else position
+			var other_pos = body.global_position if body.is_inside_tree() else body.position
+			var delta_xz = Vector2(other_pos.x - my_pos.x, other_pos.z - my_pos.z)
+			if delta_xz.length_squared() > 0.0001:
+				var n = delta_xz.normalized()
+				var v1 = _prev_vel_xz
+				var v2 = body._prev_vel_xz
+				var v1_n = v1.dot(n)
+				var v2_n = v2.dot(n)
+				var v_rel_n = v1_n - v2_n
+				if v_rel_n > 0.15:
+					var m1 = mass
+					var m2 = body.mass
+					var e := 0.90
+					var v_cm_n = (m1 * v1_n + m2 * v2_n) / maxf(m1 + m2, 0.01)
+					var new_v1_n = v_cm_n - e * (m2 / maxf(m1 + m2, 0.01)) * v_rel_n
+					var new_v2_n = v_cm_n + e * (m1 / maxf(m1 + m2, 0.01)) * v_rel_n
+					var new_v1 = (v1 - n * v1_n) + n * new_v1_n
+					var new_v2 = (v2 - n * v2_n) + n * new_v2_n
+					linear_velocity.x = new_v1.x
+					linear_velocity.z = new_v1.y
+					body.linear_velocity.x = new_v2.x
+					body.linear_velocity.z = new_v2.y
+				# Stachelkugel-Stoßkraftverstärkung
+				if active_powerup == int(PowerUpToken.Type.SPIKE_WHEEL):
+					body.apply_central_impulse(Vector3(n.x, 0.0, n.y) * RollConfig.BOOST_IMPULSE * 1.4)
+				elif body.active_powerup == int(PowerUpToken.Type.SPIKE_WHEEL):
+					apply_central_impulse(Vector3(-n.x, 0.0, -n.y) * RollConfig.BOOST_IMPULSE * 1.4)
+			var rel_force = (_prev_vel_xz - body._prev_vel_xz).length()
+			impact_occurred.emit(rel_force, my_pos)
 
