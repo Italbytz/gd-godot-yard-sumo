@@ -34,7 +34,7 @@ func _build_platform() -> void:
 	mesh_inst.material_override = get_surface_material("wood")
 	body.add_child(mesh_inst)
 	
-	# Metallischer Randring zur optischen Betonung des Abgrunds
+	# Metallischer Randring zur optischen Betonung des Abgrunds (leicht unterhalb der Holzoberfläche, um Z-Fighting zu vermeiden)
 	var rim = MeshInstance3D.new()
 	rim.name = "MetalRim"
 	var rim_mesh = CylinderMesh.new()
@@ -42,7 +42,7 @@ func _build_platform() -> void:
 	rim_mesh.bottom_radius = RollConfig.ARENA_RADIUS + 0.05
 	rim_mesh.height = RollConfig.ARENA_HEIGHT * 0.3
 	rim.mesh = rim_mesh
-	rim.position = Vector3(0, RollConfig.ARENA_HEIGHT * 0.35, 0)
+	rim.position = Vector3(0, RollConfig.ARENA_HEIGHT * 0.32, 0)
 	rim.material_override = get_surface_material("metal_rim")
 	body.add_child(rim)
 	
