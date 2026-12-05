@@ -550,7 +550,7 @@ func _build_ui() -> void:
 	ui_leaderboard_reset_btn = Button.new()
 	ui_leaderboard_reset_btn.position = Vector2(40, 520)
 	ui_leaderboard_reset_btn.size = Vector2(260, 48)
-	ui_leaderboard_reset_btn.text = "Statistiken zurücksetzen"
+	ui_leaderboard_reset_btn.text = "STATISTIKEN ZURÜCKSETZEN"
 	ui_leaderboard_reset_btn.add_theme_font_size_override("font_size", 16)
 	ui_leaderboard_reset_btn.pressed.connect(_on_leaderboard_reset_pressed)
 	lb_panel.add_child(ui_leaderboard_reset_btn)
