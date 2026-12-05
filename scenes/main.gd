@@ -26,6 +26,7 @@ const LeaderboardManager = preload("res://scripts/leaderboard_manager.gd")
 const Trophy3D = preload("res://scripts/trophy_3d.gd")
 const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
 const ArcadeTheme = preload("res://addons/arcade_ui/arcade_theme.gd")
+const ArcadeThemes = preload("res://addons/arcade_ui/arcade_themes.gd")
 const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
 const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
 const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
@@ -41,6 +42,9 @@ var state_manager: RollStateManager
 var leaderboard: LeaderboardManager
 var current_arena: BaseArena
 var selected_arena_type: BaseArena.ArenaType = BaseArena.ArenaType.PURE_RING
+var selected_theme_idx: int = 0
+var _world_env: Environment
+var _sun_light: DirectionalLight3D
 var arena_pool: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 var random_arena_order: bool = true
 var _arena_rng := RandomNumberGenerator.new()
@@ -153,6 +157,7 @@ func _build_scene() -> void:
 	var world_env = WorldEnvironment.new()
 	world_env.name = "WorldEnvironment"
 	world_env.environment = env
+	_world_env = env
 	add_child(world_env)
 	
 	var light = DirectionalLight3D.new()
@@ -160,6 +165,7 @@ func _build_scene() -> void:
 	light.position = Vector3(10, 20, 10)
 	light.rotation_degrees = Vector3(-50, 45, 0)
 	light.shadow_enabled = true
+	_sun_light = light
 	add_child(light)
 	
 	# 2. Audio & Visual Juice Systems
@@ -367,6 +373,8 @@ func _build_ui() -> void:
 			_update_menu_summary()
 	)
 	shell.arena_box.add_child(ui_arena_picker)
+	var t_ids := ArcadeThemes.all_ids()
+	ui_arena_picker.set_extra_actions([{"id": "theme", "label": "THEME: %s" % ArcadeThemes.display_name(t_ids[selected_theme_idx]).to_upper(), "callback": Callable(self, "_cycle_yard_theme")}])
 	shell.wire_arena_picker(ui_arena_picker, ArcadeMenuShell.Page.ARENA)
 
 	# Subpage: MATCH & REGELN
@@ -1222,3 +1230,16 @@ func _update_powerup_ui() -> void:
 		ui_powerup_label.text = "🚫 POWER-UPS: AUS"
 		ui_powerup_label.add_theme_color_override("font_color", Color(0.9, 0.45, 0.45))
 		ui_powerup_toggle_btn.text = "AKTIVIEREN [P]"
+
+
+func _cycle_yard_theme() -> void:
+	var ids := ArcadeThemes.all_ids()
+	selected_theme_idx = (selected_theme_idx + 1) % ids.size()
+	var tid := ids[selected_theme_idx]
+	_apply_yard_theme(tid)
+
+
+func _apply_yard_theme(theme_id: String) -> void:
+	ArcadeThemes.apply_to_environment(_world_env, _sun_light, theme_id)
+	if ui_arena_picker:
+		ui_arena_picker.update_extra_action_label("theme", "THEME: %s" % ArcadeThemes.display_name(theme_id).to_upper())
