@@ -33,6 +33,8 @@ signal tournament_finished(champion_id: int)
 
 var current_state: MatchState = MatchState.LOBBY
 var current_match_mode: MatchMode = MatchMode.SINGLE_MATCH
+var custom_required_wins: int = 0
+var custom_fixed_rounds: int = 0
 
 var time_remaining: float = RollConfig.MATCH_DURATION_SECONDS
 var warmup_timer: float = RollConfig.WARMUP_DURATION_SECONDS
@@ -65,6 +67,10 @@ func cycle_match_mode() -> MatchMode:
 	return current_match_mode
 
 func get_required_wins() -> int:
+	if custom_required_wins > 0:
+		return custom_required_wins
+	if custom_fixed_rounds > 0:
+		return custom_fixed_rounds
 	match current_match_mode:
 		MatchMode.SINGLE_MATCH: return 1
 		MatchMode.BEST_OF_3: return 2
@@ -182,12 +188,23 @@ func _conclude_round(winner_id: int) -> void:
 	
 	var req = get_required_wins()
 	var champ = 0
-	for pid in series_scores.keys():
-		if series_scores[pid] >= req:
-			champ = pid
-			break
-	
-	if champ > 0 or current_match_mode == MatchMode.SINGLE_MATCH:
+	var is_over := false
+	if custom_fixed_rounds > 0:
+		is_over = current_round_number >= custom_fixed_rounds
+		if is_over:
+			var best := -1
+			for pid in series_scores.keys():
+				if int(series_scores[pid]) > best:
+					best = int(series_scores[pid])
+					champ = pid
+	else:
+		for pid in series_scores.keys():
+			if series_scores[pid] >= req:
+				champ = pid
+				break
+		is_over = champ > 0 or (current_match_mode == MatchMode.SINGLE_MATCH and custom_required_wins <= 0)
+
+	if is_over:
 		current_state = MatchState.MATCH_OVER
 		state_changed.emit(current_state)
 		var final_winner = champ if champ > 0 else winner_id

@@ -375,12 +375,25 @@ func _build_ui() -> void:
 	ui_mode_label.add_theme_font_size_override("font_size", 20)
 	shell.match_box.add_child(ui_mode_label)
 
-	ui_mode_toggle_btn = Button.new()
-	ui_mode_toggle_btn.text = "MODUS WECHSELN"
-	ui_mode_toggle_btn.custom_minimum_size = Vector2(320, 46)
-	ui_mode_toggle_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	ui_mode_toggle_btn.pressed.connect(cycle_match_mode)
-	shell.match_box.add_child(ui_mode_toggle_btn)
+	const ArcadeTournament = preload("res://addons/arcade_ui/arcade_tournament.gd")
+	var series_ctrls := ArcadeTournament.build_match_controls(shell.match_box, ArcadeTournament.Mode.SINGLE, 3, 2, 10, func(m: int, tgt: int):
+		if state_manager:
+			state_manager.custom_required_wins = 0
+			state_manager.custom_fixed_rounds = 0
+			match m:
+				ArcadeTournament.Mode.SINGLE:
+					state_manager.set_match_mode(RollStateManager.MatchMode.SINGLE_MATCH)
+				ArcadeTournament.Mode.FIRST_TO:
+					state_manager.set_match_mode(RollStateManager.MatchMode.BEST_OF_3)
+					state_manager.custom_required_wins = tgt
+				ArcadeTournament.Mode.FIXED_ROUNDS:
+					state_manager.set_match_mode(RollStateManager.MatchMode.BEST_OF_5)
+					state_manager.custom_fixed_rounds = tgt
+		_on_series_score_updated(state_manager.series_scores if state_manager else {})
+		_update_menu_summary()
+	)
+	ui_mode_toggle_btn = series_ctrls["mode_btn"]
+	var ui_target_toggle_btn: Button = series_ctrls["target_btn"]
 
 	ui_time_toggle_btn = Button.new()
 	ui_time_toggle_btn.text = "◀ SPIELZEIT: %s ▶" % RollConfig.match_duration_label()
@@ -403,7 +416,7 @@ func _build_ui() -> void:
 	ui_powerup_toggle_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ui_powerup_toggle_btn.pressed.connect(toggle_powerups)
 	shell.match_box.add_child(ui_powerup_toggle_btn)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [ui_mode_toggle_btn, ui_time_toggle_btn, ui_powerup_toggle_btn])
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [ui_mode_toggle_btn, ui_target_toggle_btn, ui_time_toggle_btn, ui_powerup_toggle_btn])
 
 	# Subpage: EXTRA (Bestenliste)
 	shell.enable_extra_page("BESTENLISTE")
@@ -1147,7 +1160,14 @@ func _on_tournament_finished(champion_id: int) -> void:
 	ui_status_label.visible = false
 	if ui_match_over_overlay:
 		var score_txt := ui_series_label.text if ui_series_label else ""
-		ui_match_over_overlay.open(winner_txt, score_txt, "▶ REMATCH")
+		var final_standings: Array[Dictionary] = []
+		if state_manager and (state_manager.current_match_mode != RollStateManager.MatchMode.SINGLE_MATCH or state_manager.custom_required_wins > 0 or state_manager.custom_fixed_rounds > 0):
+			for i in range(players.size()):
+				if players[i].control_type != PlayerBall.ControlType.OFF:
+					var id := i + 1
+					final_standings.append({"name": player_names[i], "score": int(state_manager.series_scores.get(id, 0))})
+			final_standings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["score"]) > int(b["score"]))
+		ui_match_over_overlay.open(winner_txt, score_txt, "▶ REMATCH", final_standings)
 
 func _on_series_score_updated(series_scores: Dictionary) -> void:
 	if not ui_series_label:
