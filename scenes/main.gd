@@ -36,6 +36,7 @@ const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
 const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
 const ArcadeRankings = preload("res://addons/arcade_ui/arcade_rankings.gd")
+const ArcadeLeaderboardView = preload("res://addons/arcade_ui/arcade_leaderboard_view.gd")
 const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
 
 var state_manager: RollStateManager
@@ -71,6 +72,7 @@ var ui_slot_cards: Array[ArcadePlayerCard] = []
 var player_names: Array[String] = ["P1", "P2", "P3", "P4"]
 var couch_lb: ArcadeLeaderboard
 var rankings: ArcadeRankings
+var ui_lb_view: ArcadeLeaderboardView
 var rankings_eternal := false
 var match_knockouts := {}
 var match_falls := {}
@@ -429,10 +431,21 @@ func _build_ui() -> void:
 
 	# Subpage: EXTRA (Bestenliste)
 	shell.enable_extra_page("BESTENLISTE")
-	const ArcadeLeaderboardView = preload("res://addons/arcade_ui/arcade_leaderboard_view.gd")
-	var lb_view := ArcadeLeaderboardView.new()
-	lb_view.setup(rankings, {"wins": "SIEGE", "knockouts": "KOS", "falls": "STÜRZE", "rounds": "RUNDENSIEGE"}, "wins", "knockouts")
-	shell.extra_box.add_child(lb_view)
+	ui_lb_view = ArcadeLeaderboardView.new()
+	ui_lb_view.setup(rankings, {}, "ko_rate", "knockouts", null, true, {
+		"highscores": {
+			"metric": "ko_rate",
+			"tie_breaker": "knockouts",
+			"columns": {"ko_rate": "KO/R·G", "knockouts": "KOS", "falls": "STÜRZE", "rounds": "RUNDEN"},
+			"options": {"min_wins": 1},
+		},
+		"eternal": {
+			"metric": "damped_win_rate",
+			"tie_breaker": "wins",
+			"columns": {"win_rate": "SIEG-%", "wins": "SIEGE", "knockouts": "KOS", "falls": "STÜRZE"},
+		},
+	})
+	shell.extra_box.add_child(ui_lb_view)
 
 	ui_leaderboard_btn = Button.new()
 	ui_leaderboard_btn.text = "DETAIL-STATISTIK"
@@ -440,7 +453,7 @@ func _build_ui() -> void:
 	ui_leaderboard_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ui_leaderboard_btn.pressed.connect(func() -> void: toggle_leaderboard(true))
 	shell.extra_box.add_child(ui_leaderboard_btn)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_view.toggle_btn, lb_view.reset_btn, ui_leaderboard_btn])
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [ui_lb_view.toggle_btn, ui_lb_view.reset_btn, ui_leaderboard_btn])
 
 	canvas.add_child(ui_lobby_panel)
 	call_deferred("_setup_lobby_focus")
@@ -1010,8 +1023,9 @@ func _on_rankings_knockout(victim_id: int, kicker_id: int) -> void:
 	if kicker_id > 0 and kicker_id != victim_id:
 		match_knockouts[kicker_id] = match_knockouts.get(kicker_id, 0) + 1
 
-func _populate_rankings(box: VBoxContainer) -> void:
-	rankings.populate_view(box, "wins", {"wins": "SIEGE", "knockouts": "KOS", "falls": "STÜRZE", "rounds": "RUNDENSIEGE"}, rankings_eternal, -1, "knockouts")
+func _populate_rankings(_box: VBoxContainer = null) -> void:
+	if ui_lb_view:
+		ui_lb_view.refresh()
 
 func _on_state_changed(new_state: RollStateManager.MatchState) -> void:
 	if not ui_status_label:
@@ -1129,13 +1143,24 @@ func _on_tournament_finished(champion_id: int) -> void:
 	
 	var winner_name := player_names[champion_id - 1] if (champion_id > 0 and champion_id <= player_names.size()) else ""
 	if rankings:
+		var active_count := 0
+		for pl in players:
+			if pl.control_type != PlayerBall.ControlType.OFF:
+				active_count += 1
+		var opponents := maxi(1, active_count - 1)
+		var total_rounds := maxi(1, state_manager.current_round_number) if state_manager else 1
 		for i in range(players.size()):
 			if players[i].control_type != PlayerBall.ControlType.OFF and players[i].control_type != PlayerBall.ControlType.AI_BOT:
 				var id := i + 1
-				rankings.record_result(player_names[i], {"wins": int(champion_id == id), "knockouts": int(match_knockouts.get(id, 0)), "falls": int(match_falls.get(id, 0)), "rounds": int(state_manager.series_scores.get(id, 0))})
-		var lb_box_node := ui_lobby_panel.find_child("LbBox", true, false) as VBoxContainer if ui_lobby_panel else null
-		if lb_box_node:
-			_populate_rankings(lb_box_node)
+				rankings.record_result(player_names[i], {
+					"wins": int(champion_id == id),
+					"knockouts": int(match_knockouts.get(id, 0)),
+					"falls": int(match_falls.get(id, 0)),
+					"rounds": total_rounds,
+					"opponents": opponents,
+				})
+		if ui_lb_view:
+			ui_lb_view.refresh()
 	var winner_txt := "👑 CHAMPION: %s! 👑" % winner_name if winner_name != "" else "🤝 UNENTSCHIEDEN! 🤝"
 	ui_status_label.text = winner_txt
 	ui_status_label.visible = false
