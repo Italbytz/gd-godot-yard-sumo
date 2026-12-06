@@ -455,6 +455,33 @@ func _build_ui() -> void:
 	shell.extra_box.add_child(ui_leaderboard_btn)
 	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [ui_lb_view.toggle_btn, ui_lb_view.reset_btn, ui_leaderboard_btn])
 
+	shell.enable_help_page("HILFE")
+	var help_lbl := RichTextLabel.new()
+	help_lbl.bbcode_enabled = true
+	help_lbl.scroll_active = true
+	help_lbl.custom_minimum_size = Vector2(740, 320)
+	help_lbl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	help_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	help_lbl.text = "\n".join([
+		"[color=#66aaff][b]STEUERUNG:[/b][/color]",
+		"  • [b]Spieler 1:[/b] WASD + Leertaste (Boost)",
+		"  • [b]Spieler 2:[/b] Pfeiltasten + Enter (Boost)",
+		"  • [b]Gamepad:[/b] Linker Stick / D-Pad + A (Boost)",
+		"",
+		"[color=#ffaa44][b]ZIEL & ARENEN:[/b][/color]",
+		"  Stoße deine Gegner von der Plattform! Wer übrig bleibt, gewinnt die Runde.",
+		"  Arenen: Sumo, Classic, Spinner, Seesaw, Pinball, Ice (mit Fallen & Zufalls-Events).",
+		"",
+		"[color=#66ff66][b]POWER-UPS:[/b][/color]",
+		"  • [b]Amboss:[/b] 3× Masse — rammt Gegner mühelos weg.",
+		"  • [b]Stachelkugel:[/b] 2× Stoßimpuls bei Kollisionen.",
+		"  • [b]Nitro-Jet:[/b] 3 Sofort-Boosts ohne Abklingzeit.",
+		"  • [b]Geisterkugel:[/b] Gleitet durch Hindernisse hindurch.",
+		"  • [b]Frost-Aura:[/b] Hinterlässt eine rutschige Glatteis-Spur.",
+		"  • [b]Gravitations-Magnet:[/b] Zieht nahe Gegner zu dir heran.",
+	])
+	shell.help_box.add_child(help_lbl)
+
 	canvas.add_child(ui_lobby_panel)
 	call_deferred("_setup_lobby_focus")
 
