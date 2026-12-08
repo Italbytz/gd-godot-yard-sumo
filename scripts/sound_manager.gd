@@ -55,6 +55,8 @@ func _setup_music_player() -> void:
 func play_music(track_key: String) -> void:
 	if not is_inside_tree() or _music_player == null:
 		return
+	if DisplayServer.get_name() == "headless":
+		return  # keine Musik in Tests/CI -> keine offenen Playbacks beim Beenden
 	if track_key == "" or track_key == "none":
 		_current_music_key = ""
 		_music_player.stop()
