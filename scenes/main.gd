@@ -31,7 +31,7 @@ const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.
 const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
 const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
-const ArcadeSplashOverlay = preload("res://addons/arcade_ui/arcade_splash_overlay.gd")
+const ArcadeLogoIntro = preload("res://addons/arcade_ui/arcade_logo_intro.gd")
 const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
 const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
@@ -116,7 +116,7 @@ const SLOT_CONTROL_OPTIONS = [
 ]
 
 func _ready() -> void:
-	add_child(ArcadeSplashOverlay.new())
+	add_child(ArcadeLogoIntro.new())
 	leaderboard = LeaderboardManager.new()
 	
 	state_manager = RollStateManager.new()
