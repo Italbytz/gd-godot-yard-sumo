@@ -13,6 +13,7 @@ const DizzySpinnerArena = preload("res://scripts/arenas/dizzy_spinner.gd")
 const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 const WobblySeesawArena = preload("res://scripts/arenas/wobbly_seesaw.gd")
 const BumperPinballArena = preload("res://scripts/arenas/bumper_pinball.gd")
+const IMPACT_SHOCKWAVE_SHADER := preload("res://assets/shaders/impact_shockwave.gdshader")
 const IceSlickArena = preload("res://scripts/arenas/ice_slick.gd")
 const WindyFansArena = preload("res://scripts/arenas/windy_fans.gd")
 const SkyPopupsArena = preload("res://scripts/arenas/sky_popups.gd")
@@ -116,7 +117,13 @@ const SLOT_CONTROL_OPTIONS = [
 ]
 
 func _ready() -> void:
-	add_child(ArcadeLogoIntro.new())
+	var has_qa_shot := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			has_qa_shot = true
+			break
+	if not has_qa_shot:
+		add_child(ArcadeLogoIntro.new())
 	leaderboard = LeaderboardManager.new()
 	
 	state_manager = RollStateManager.new()
@@ -133,6 +140,36 @@ func _ready() -> void:
 	_build_ui()
 	
 	state_manager.enter_lobby(_get_active_player_ids())
+	_handle_qa_cli_args()
+
+
+func _handle_qa_cli_args() -> void:
+	var shot_path := ""
+	var arena_idx := -1
+	var wait_sec := 1.2
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			shot_path = arg.substr(7)
+		elif arg.begins_with("--arena="):
+			arena_idx = int(arg.substr(8))
+		elif arg.begins_with("--wait="):
+			wait_sec = maxf(0.1, float(arg.substr(7)))
+	if shot_path.is_empty():
+		return
+	if arena_idx >= 0:
+		selected_arena_type = posmod(arena_idx, 6) as BaseArena.ArenaType
+		arena_pool = [int(selected_arena_type)]
+	for i in range(players.size()):
+		if is_instance_valid(players[i]):
+			players[i].set_control_type(PlayerBall.ControlType.AI_BOT)
+	start_match_from_lobby()
+	await get_tree().create_timer(wait_sec).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		var err := img.save_png(shot_path)
+		print("[QA] Saved screenshot to %s (err=%d)" % [shot_path, err])
+	get_tree().quit(0)
 
 func _build_scene() -> void:
 	# 1. Umwelt, Skybox & Lighting (Global für alle Arenen)
@@ -1245,6 +1282,8 @@ func _on_ball_impact(force: float, pos: Vector3) -> void:
 		sound_manager.play_impact(force)
 	if impact_particles:
 		impact_particles.spawn_sparks(pos, force)
+	if force > 6.5:
+		_spawn_impact_shockwave(pos, Color(1.0, 0.55, 0.15))
 
 func _on_ball_boost(pos: Vector3, dir: Vector3) -> void:
 	if sound_manager:
@@ -1268,6 +1307,29 @@ func _on_bumper_hit(_ball: PlayerBall, hit_pos: Vector3) -> void:
 		sound_manager.play_impact(8.5)
 	if impact_particles:
 		impact_particles.spawn_sparks(hit_pos, 7.0)
+	_spawn_impact_shockwave(hit_pos, Color(0.2, 0.85, 1.0))
+
+
+func _spawn_impact_shockwave(pos: Vector3, col: Color) -> void:
+	if not is_inside_tree():
+		return
+	var wave := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(3.8, 3.8)
+	wave.mesh = plane
+	wave.position = Vector3(pos.x, pos.y + 0.1, pos.z)
+	var mat := ShaderMaterial.new()
+	mat.shader = IMPACT_SHOCKWAVE_SHADER
+	mat.set_shader_parameter("u_progress", 0.0)
+	mat.set_shader_parameter("u_color", col)
+	wave.material_override = mat
+	add_child(wave)
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void:
+		if is_instance_valid(mat):
+			mat.set_shader_parameter("u_progress", v)
+	, 0.0, 1.0, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(wave.queue_free)
 
 func toggle_powerups() -> void:
 	powerups_enabled = !powerups_enabled
