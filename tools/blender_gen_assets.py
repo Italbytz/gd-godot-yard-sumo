@@ -8,29 +8,19 @@ Generates:
 """
 
 import math
+import sys
 from pathlib import Path
 import bpy
 
-MODELS_DIR = Path(__file__).resolve().parent.parent / "assets" / "models"
+ROOT = Path(__file__).resolve().parent.parent
+_PKG_ROOT = ROOT.parents[4] / "packages" / "godot" / "godot-asset-pipeline"
+if _PKG_ROOT.is_dir() and str(_PKG_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PKG_ROOT))
+
+from godot_asset_pipeline.blender import clear_scene, create_material, export_glb  # noqa: E402
+
+MODELS_DIR = ROOT / "assets" / "models"
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
-
-
-def clear_scene() -> None:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-
-
-def create_material(name: str, color: tuple, metallic: float = 0.7, roughness: float = 0.25, emission: tuple = None, emission_strength: float = 2.0):
-    mat = bpy.data.materials.new(name=name)
-    mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
-    if bsdf:
-        bsdf.inputs["Base Color"].default_value = color
-        bsdf.inputs["Metallic"].default_value = metallic
-        bsdf.inputs["Roughness"].default_value = roughness
-        if emission is not None and "Emission Color" in bsdf.inputs:
-            bsdf.inputs["Emission Color"].default_value = emission
-            bsdf.inputs["Emission Strength"].default_value = emission_strength
-    return mat
 
 
 def build_custom_trophy() -> None:
@@ -81,11 +71,7 @@ def build_custom_trophy() -> None:
     gem = bpy.context.active_object
     gem.data.materials.append(mat_gem)
 
-    bpy.ops.export_scene.gltf(
-        filepath=str(MODELS_DIR / "custom_trophy.glb"),
-        export_format="GLB",
-        export_apply=True,
-    )
+    export_glb(MODELS_DIR / "custom_trophy.glb")
 
 
 def build_custom_bumper() -> None:
@@ -121,11 +107,7 @@ def build_custom_bumper() -> None:
     stud = bpy.context.active_object
     stud.data.materials.append(mat_gold)
 
-    bpy.ops.export_scene.gltf(
-        filepath=str(MODELS_DIR / "custom_bumper.glb"),
-        export_format="GLB",
-        export_apply=True,
-    )
+    export_glb(MODELS_DIR / "custom_bumper.glb")
 
 
 if __name__ == "__main__":
