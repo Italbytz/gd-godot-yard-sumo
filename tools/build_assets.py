@@ -21,7 +21,7 @@ TEX_DIR = ROOT / "assets" / "textures"
 MUSIC_DIR = ROOT / "assets" / "audio" / "music"
 MUSIC_DIR.mkdir(parents=True, exist_ok=True)
 
-_PKG_ROOT = ROOT.parents[4] / "packages" / "godot" / "godot_asset_pipeline"
+_PKG_ROOT = ROOT.parents[4] / "packages" / "godot" / "godot-asset-pipeline"
 if _PKG_ROOT.is_dir() and str(_PKG_ROOT) not in sys.path:
     sys.path.insert(0, str(_PKG_ROOT))
 
